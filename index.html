@@ -7,56 +7,58 @@
     body { font-family: Arial, sans-serif; text-align: center; margin: 50px; }
     #formContainer { display: none; margin-top: 20px; }
     #error { color: red; margin-top: 20px; }
+    #debug { color: blue; margin-top: 10px; font-size: 0.9em; }
   </style>
 </head>
 <body>
   <h1>Lecture Attendance Check</h1>
   <p id="status">Verifying your location…</p>
-
   <div id="formContainer">
-    <!-- Replace “YOUR_FORM_ID” with your Google Form ID -->
+    <!-- Replace YOUR_FORM_ID with your Google Form ID -->
     <iframe 
       src="https://docs.google.com/forms/d/e/YOUR_FORM_ID/viewform?embedded=true"
       width="640" height="800" frameborder="0" marginheight="0" marginwidth="0">
       Loading…
     </iframe>
   </div>
-
   <p id="error"></p>
+  <p id="debug"></p>
 
   <script>
-    // Your lecture hall location
+    // Lecture hall coordinates
     const lectureLat = 24.2561047;
     const lectureLng = 89.9177217;
-    const allowedRadius = 100; // meters, adjust if needed
+    const allowedRadius = 1500; // meters, increase to avoid GPS/Wi-Fi errors
 
-    function toRad(x) {
-      return x * Math.PI / 180;
-    }
+    function toRad(x) { return x * Math.PI / 180; }
 
     function getDistance(lat1, lon1, lat2, lon2) {
-      const R = 6371e3; // Earth radius in meters
+      const R = 6371e3; // meters
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
-                Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2)) * Math.sin(dLon/2)**2;
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
       return R * c;
     }
 
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(function(pos) {
-        const dist = getDistance(
-          pos.coords.latitude, pos.coords.longitude,
-          lectureLat, lectureLng
-        );
+        const userLat = pos.coords.latitude;
+        const userLng = pos.coords.longitude;
+        const accuracy = pos.coords.accuracy;
+
+        const dist = getDistance(userLat, userLng, lectureLat, lectureLng);
+
+        document.getElementById("debug").textContent = 
+          `Detected location: ${userLat.toFixed(6)}, ${userLng.toFixed(6)} (accuracy ±${accuracy} m). 
+Distance to lecture: ${dist.toFixed(1)} m. Allowed radius: ${allowedRadius} m.`;
+
         if (dist <= allowedRadius) {
           document.getElementById("status").textContent = "✅ Location verified!";
           document.getElementById("formContainer").style.display = "block";
         } else {
           document.getElementById("status").textContent = "";
-          document.getElementById("error").textContent =
+          document.getElementById("error").textContent = 
             `❌ You are not in the lecture theatre (distance = ${Math.round(dist)} m).`;
         }
       }, function(err) {
