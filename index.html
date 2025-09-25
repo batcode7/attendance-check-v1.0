@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Lecture Attendance</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 50px; }
+    #formContainer { display: none; margin-top: 20px; }
+    #error { color: red; margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <h1>Lecture Attendance Check</h1>
+  <p id="status">Verifying your location…</p>
+
+  <div id="formContainer">
+    <!-- Replace “YOUR_FORM_ID” with your Google Form ID -->
+    <iframe 
+      src="https://docs.google.com/forms/d/e/YOUR_FORM_ID/viewform?embedded=true"
+      width="640" height="800" frameborder="0" marginheight="0" marginwidth="0">
+      Loading…
+    </iframe>
+  </div>
+
+  <p id="error"></p>
+
+  <script>
+    // Your lecture hall location
+    const lectureLat = 24.2561047;
+    const lectureLng = 89.9177217;
+    const allowedRadius = 100; // meters, adjust if needed
+
+    function toRad(x) {
+      return x * Math.PI / 180;
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // Earth radius in meters
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(pos) {
+        const dist = getDistance(
+          pos.coords.latitude, pos.coords.longitude,
+          lectureLat, lectureLng
+        );
+        if (dist <= allowedRadius) {
+          document.getElementById("status").textContent = "✅ Location verified!";
+          document.getElementById("formContainer").style.display = "block";
+        } else {
+          document.getElementById("status").textContent = "";
+          document.getElementById("error").textContent =
+            `❌ You are not in the lecture theatre (distance = ${Math.round(dist)} m).`;
+        }
+      }, function(err) {
+        document.getElementById("status").textContent = "";
+        document.getElementById("error").textContent =
+          "⚠️ Location access denied. Please allow location permission.";
+      });
+    } else {
+      document.getElementById("status").textContent = "";
+      document.getElementById("error").textContent =
+        "❌ Your browser does not support geolocation.";
+    }
+  </script>
+</body>
+</html>
